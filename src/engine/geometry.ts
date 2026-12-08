@@ -31,7 +31,7 @@ export function buildGeometry(g: BuildInput): Geometry {
 
   // 칸 안 자리: 업라이트 반폭 다음에 여유·파렛트를 같은 간격으로
   const slotZ = c.baysZ.map((b) => {
-    const k = b.kind === 'C' ? 2 : 1
+    const k = b.kind === 'C' ? g.spec.perConBay : 1
     const gap = (b.z1 - b.z0 - g.spec.uprightMm - k * g.palletWidthMm) / (k + 1)
     const out: { z0: number; z1: number }[] = []
     for (let i = 0; i < k; i++) {

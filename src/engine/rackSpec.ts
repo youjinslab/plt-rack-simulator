@@ -9,7 +9,8 @@ import type { Clearance, Pallet, RackSpec, RackSpecInput } from './types'
 export function deriveRackSpec(pallet: Pallet, rack: RackSpecInput, cl: Clearance): RackSpec {
   const auto = rack.planMode === 'auto'
   const indBayMm = auto ? pallet.widthMm + 2 * rack.sideGapMm + rack.uprightMm : rack.manualIndBayMm
-  const conBayMm = auto ? 2 * pallet.widthMm + 3 * rack.sideGapMm + rack.uprightMm : rack.manualConBayMm
+  const n = rack.palletsPerBay
+  const conBayMm = auto ? n * pallet.widthMm + (n + 1) * rack.sideGapMm + rack.uprightMm : rack.manualConBayMm
   const depthMm = auto ? pallet.depthMm - 2 * rack.overhangMm : rack.manualDepthMm
   return {
     indBayMm,
@@ -17,5 +18,6 @@ export function deriveRackSpec(pallet: Pallet, rack: RackSpecInput, cl: Clearanc
     depthMm,
     b2bDepthMm: 2 * depthMm + cl.backToBackMm,
     uprightMm: rack.uprightMm,
+    perConBay: n,
   }
 }

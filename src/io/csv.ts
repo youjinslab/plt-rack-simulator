@@ -37,6 +37,7 @@ export function buildCsv(s: Scenario, r: Result, issues: Issue[], calcVersion: s
   add('입력-랙', '랙 높이', s.rack.heightMm, 'mm')
   add('입력-랙', '독립형 칸폭', r.rackSpec.indBayMm, 'mm')
   add('입력-랙', '연결형 칸폭', r.rackSpec.conBayMm, 'mm')
+  add('입력-랙', '연결형 칸당 파렛트', r.rackSpec.perConBay, '개')
   add('입력-랙', '랙 깊이', r.rackSpec.depthMm, 'mm')
   const c = s.clearance
   add('입력-통로', '통로 폭(설정)', c.aisleMm, 'mm')
@@ -64,7 +65,7 @@ export function buildCsv(s: Scenario, r: Result, issues: Issue[], calcVersion: s
 
   for (const cs of [...r.rowCases, ...r.slotCases])
     add('근거', `${cs.label} (고정 ${Math.round(cs.fixedLengthMm)} · 피치 ${Math.round(cs.pitchMm)})`, cs.total, cs.selected ? '채택' : '')
-  for (const i of issues) add('경고', i.code, i.message)
+  for (const i of issues) add('경고', i.code, i.fix ? `${i.message} — ${i.fix}` : i.message)
   add('안내', '면책', DISCLAIMER)
   add('안내', '출처', SOURCE)
   return '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n'

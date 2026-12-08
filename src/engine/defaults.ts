@@ -8,10 +8,10 @@ export const AISLE_PRESETS: Record<Exclude<AislePreset, 'custom'>, { label: stri
 }
 
 /** 파렛트 규격 버튼. T11·T12 = KS 일관수송용 표준(국내 사용량 절반가량), 유로는 짧은 변이 랙 앞면 */
-export const PALLET_PRESETS: Record<Exclude<PalletPreset, 'custom'>, { label: string; widthMm: number; depthMm: number; palletHeightMm: number }> = {
-  T11: { label: 'T11', widthMm: 1100, depthMm: 1100, palletHeightMm: 150 },
-  T12: { label: 'T12', widthMm: 1200, depthMm: 1000, palletHeightMm: 150 },
-  EUR: { label: '유로', widthMm: 800, depthMm: 1200, palletHeightMm: 144 },
+export const PALLET_PRESETS: Record<Exclude<PalletPreset, 'custom'>, { label: string; widthMm: number; depthMm: number; palletHeightMm: number; perBay: number }> = {
+  T11: { label: 'T11', widthMm: 1100, depthMm: 1100, palletHeightMm: 150, perBay: 2 },
+  T12: { label: 'T12', widthMm: 1200, depthMm: 1000, palletHeightMm: 150, perBay: 2 },
+  EUR: { label: '유로', widthMm: 800, depthMm: 1200, palletHeightMm: 144, perBay: 3 },
 }
 
 /** 기본 설정값 — 참고 계산표의 기본 조건과 같은 결과(16 × 74 × 4단 = 4,736 PLT)가 나오도록 맞춤 */
@@ -55,6 +55,7 @@ export function defaultScenario(): Scenario {
       uprightMm: 85,
       sideGapMm: 100,
       overhangMm: 50,
+      palletsPerBay: 2,
       manualIndBayMm: 1385,
       manualConBayMm: 2585,
       manualDepthMm: 1000,

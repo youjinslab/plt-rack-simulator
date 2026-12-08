@@ -244,3 +244,49 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   .print-sheet footer p { margin: 0.5mm 0; }
 }
 .stack { display: flex; flex-direction: column; gap: 8px; }
+
+/* 경고 팝업 · 위 막대 ⚠ 버튼 · 「설정 열기」 강조 */
+.warn-chip { background: var(--acc-soft); border-color: #f4c88a; color: var(--warn); font-weight: 700; }
+.warn-chip:hover:not(:disabled) { background: #ffe9cc; border-color: var(--acc); }
+.warn-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(22, 32, 58, 0.28); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.warn-dialog { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 18px 50px rgba(22, 32, 58, 0.3); padding: 16px 18px 14px; outline: none; border-top: 4px solid var(--acc); }
+.warn-head { display: flex; align-items: center; justify-content: space-between; font-size: 15px; color: var(--navy); }
+.warn-sub { margin: 4px 0 10px; font-size: 12px; color: var(--muted); }
+.warn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.warn-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: #fff8ef; border-left: 4px solid var(--acc); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+.warn-item b { color: var(--ink); }
+.warn-fix { color: #5b6475; font-size: 12.5px; line-height: 1.5; }
+.btn.sm { padding: 3px 9px; font-size: 12px; border-color: #f4c88a; color: var(--warn); }
+.warn-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+@keyframes field-flash { 0%, 60% { background: #ffe3bd; box-shadow: 0 0 0 3px #ffe3bd; } 100% { background: transparent; box-shadow: 0 0 0 3px transparent; } }
+.field.flash { animation: field-flash 1.8s ease-out; border-radius: 8px; }
+
+/* 개선 요청: 하단 버튼 · 팝업 */
+.fb-open { flex: none; border: 1px solid #f4c88a; background: var(--acc-soft); color: var(--warn); border-radius: 7px; padding: 2px 10px; font-size: 11.5px; font-weight: 700; }
+.fb-open:hover { background: #ffe9cc; border-color: var(--acc); }
+.fb-dialog { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 18px 50px rgba(22, 32, 58, 0.3); padding: 16px 18px 14px; border-top: 4px solid var(--navy); }
+.fb-lead { margin: 6px 0 10px; font-size: 12.5px; line-height: 1.6; color: #5b6475; }
+.fb-lead b { color: var(--navy); }
+.fb-types { width: 100%; margin-bottom: 10px; }
+.fb-types button { flex: 1 1 auto; }
+.fb-label { display: block; font-size: 12px; font-weight: 700; color: var(--ink); margin: 6px 0 3px; }
+.fb-label i, .fb-check i { color: var(--err); font-style: normal; }
+.fb-label small, .fb-check small { font-weight: 400; color: var(--muted); }
+.fb-dialog textarea { width: 100%; min-height: 110px; resize: vertical; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font: inherit; font-size: 13px; }
+.fb-dialog input:not([type='checkbox']) { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 6px 9px; font: inherit; font-size: 13px; }
+.fb-dialog textarea:focus, .fb-dialog input:focus { outline: 2px solid #cddaf6; border-color: var(--navy); }
+.fb-count { text-align: right; font-size: 11px; color: var(--muted); }
+.fb-three { display: grid; grid-template-columns: 1fr 1.4fr 1.2fr; gap: 8px; }
+.fb-hint { margin: 4px 0 8px; font-size: 11.5px; color: var(--muted); }
+.fb-check { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; margin: 4px 0; }
+.fb-check input { margin-top: 2px; }
+.fb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.fb-agree { background: #f6f8fc; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; margin-top: 8px; }
+.fb-agree p { margin: 0 0 4px; font-size: 11.5px; color: #5b6475; line-height: 1.55; }
+.fb-agree.off { opacity: 0.75; }
+.fb-err { margin: 8px 0 0; color: var(--err); font-size: 12.5px; font-weight: 700; }
+.fb-acts { gap: 8px; }
+.fb-done { text-align: center; padding: 14px 4px 0; font-size: 13px; }
+.fb-done p { margin: 6px 0; color: #5b6475; }
+.fb-ok { width: 46px; height: 46px; margin: 0 auto 8px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 24px; line-height: 46px; }
+@media (max-width: 640px) { .fb-three { grid-template-columns: 1fr; } }

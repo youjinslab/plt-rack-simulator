@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { calculate } from './engine'
 import { scenarioAtArea } from './engine/reverse'
 import { validate } from './engine/validate'
@@ -14,6 +14,8 @@ import { TopBar } from './components/TopBar'
 import { PrintSheet } from './components/PrintSheet'
 import { ComparePanel } from './components/ComparePanel'
 import type { View3D } from './components/Scene3D'
+import { issueKey, revealField, WarningDialog } from './components/WarningDialog'
+import { FeedbackDialog } from './components/FeedbackDialog'
 
 const Scene3D = lazy(() => import('./components/Scene3D'))
 
@@ -68,6 +70,35 @@ export default function App() {
   const stale = hasError || (qtyMode && !reverseOk)
   const toggleSheet = (s: 'basis' | 'compare') => setSheet((cur) => (cur === s ? 'none' : s))
 
+  // 경고 팝업: 새 경고가 생기면 연다. 처음 화면을 열 때 있던 경고는 위 막대 ⚠ 버튼에만 표시
+  const [warnOpen, setWarnOpen] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const closeFeedback = useCallback(() => setFeedbackOpen(false), [])
+  const seen = useRef<Set<string> | null>(null)
+  const warnKeys = warnings.map(issueKey).join('\n')
+  useEffect(() => {
+    if (!shown) return
+    const keys = warnKeys ? warnKeys.split('\n') : []
+    if (!seen.current) {
+      seen.current = new Set(keys)
+      return
+    }
+    if (!keys.length) return setWarnOpen(false)
+    if (!keys.some((k) => !seen.current!.has(k))) return
+    // 숫자를 입력하는 도중(6 → 60)에 열려 초점을 뺏지 않도록, 입력이 멈춘 뒤에 연다
+    const t = setTimeout(() => setWarnOpen(true), 800)
+    return () => clearTimeout(t)
+  }, [warnKeys, shown])
+  const closeWarnings = useCallback(() => {
+    for (const k of warnKeys ? warnKeys.split('\n') : []) seen.current?.add(k)
+    setWarnOpen(false)
+  }, [warnKeys])
+  const openField = (field: string) => {
+    closeWarnings()
+    setPanelOpen(true)
+    setTimeout(() => revealField(field), 60) // 패널이 접혀 있었으면 그려진 뒤에 찾는다
+  }
+
   return (
     <>
       <div className={'app' + (panelOpen ? ' panel-open' : '')}>
@@ -90,6 +121,7 @@ export default function App() {
           tab={tab}
           compareOpen={sheet === 'compare'}
           onToggleCompare={() => toggleSheet('compare')}
+          onOpenWarnings={() => setWarnOpen(true)}
         />
 
         {panelOpen ? (
@@ -121,12 +153,9 @@ export default function App() {
             </div>
           )}
           {reverseMsg && <div className="banner warn">{reverseMsg}</div>}
-          {warnings.map((w) => (
-            <div key={w.code + w.message} className="banner warn">
-              ⚠ {w.message}
-            </div>
-          ))}
         </div>
+
+        {warnOpen && warnings.length > 0 && <WarningDialog issues={warnings} onClose={closeWarnings} onOpenField={openField} />}
 
         {/* 아래 도크 */}
         <div className="dock float">
@@ -182,7 +211,8 @@ export default function App() {
           </div>
         )}
 
-        <Footer />
+        <Footer onFeedback={() => setFeedbackOpen(true)} />
+        {feedbackOpen && <FeedbackDialog onClose={closeFeedback} />}
       </div>
       {/* 인쇄 시 .app 은 숨기므로 인쇄 시트는 그 바깥에 둔다 */}
       {shown && !stale && <PrintSheet r={shown.r} s={shown.s} issues={warnings} />}

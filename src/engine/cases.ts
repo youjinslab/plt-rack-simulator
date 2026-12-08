@@ -76,8 +76,8 @@ const SLOT_DEFS: { id: SlotCaseId; label: string; extra: number }[] = [
   { id: 'CC', label: '연결-연결', extra: 0 },
 ]
 
-/** 세로 방향 자리 수 (참고 계산표 2경우). I 독립 칸폭, C 연결 칸폭(2자리), w 벽 여유. 반복 피치 = C. */
-export function slotCases(L: number, I: number, C: number, w: number): LayoutCase<SlotCaseId>[] {
+/** 세로 방향 자리 수 (참고 계산표 2경우). I 독립 칸폭, C 연결 칸폭(k자리, 원본은 2), w 벽 여유. 반복 피치 = C. */
+export function slotCases(L: number, I: number, C: number, w: number, k = 2): LayoutCase<SlotCaseId>[] {
   const fixed: Record<SlotCaseId, number> = { CI: w + I + w, CC: w + w }
   return selectMax(
     SLOT_DEFS.map(({ id, label, extra }) => {
@@ -88,9 +88,9 @@ export function slotCases(L: number, I: number, C: number, w: number): LayoutCas
         fixedLengthMm: fixed[id],
         pitchMm: C,
         repeatCount: n ?? 0,
-        connectedCount: n === null ? 0 : n * 2,
+        connectedCount: n === null ? 0 : n * k,
         independentCount: n === null ? 0 : extra,
-        total: n === null ? 0 : n * 2 + extra,
+        total: n === null ? 0 : n * k + extra,
         selected: false,
       }
     }),

@@ -577,3 +577,81 @@ describe('역산 (수량 → 필요 면적)', () => {
     expect(reverseSearch(qty(0)).status).toBe('invalid')
   })
 })
+
+describe('연결형 칸당 파렛트 수 (유로 3개)', () => {
+  const eur = (f?: (s: Scenario) => void) => {
+    const s = defaultScenario()
+    const p = PALLET_PRESETS.EUR
+    Object.assign(s.pallet, { preset: 'EUR', widthMm: p.widthMm, depthMm: p.depthMm, palletHeightMm: p.palletHeightMm })
+    s.rack.palletsPerBay = p.perBay
+    f?.(s)
+    return s
+  }
+  it('유로 프리셋은 칸당 3개, T11·T12 는 2개', () => {
+    expect(PALLET_PRESETS.EUR.perBay).toBe(3)
+    expect(PALLET_PRESETS.T11.perBay).toBe(2)
+    expect(PALLET_PRESETS.T12.perBay).toBe(2)
+  })
+  it('자동 칸 폭 = 3×800 + 4×100 + 85 = 2,885', () => {
+    const s = eur()
+    expect(deriveRackSpec(s.pallet, s.rack, s.clearance).conBayMm).toBe(2885)
+  })
+  it('세로 자리 = 연결형 칸 수 × 3 + 독립형', () => {
+    const r = ok(eur())
+    const sc = r.slotCases.find((c) => c.selected)!
+    expect(sc.connectedCount).toBe(sc.repeatCount * 3)
+    expect(r.slots).toBe(sc.total)
+    // 도형도 같은 자리 수
+    expect(r.geometry.slots.length).toBe(r.grossPerLevel)
+  })
+  it('기본(칸당 2개) 결과는 그대로 4,736', () => {
+    expect(ok(defaultScenario()).total).toBe(4736)
+  })
+  it('직접 입력 칸 폭이 좁으면 — 안 들어가면 오류, 75mm 미만이면 경고', () => {
+    const manual = (con: number) =>
+      eur((s) => {
+        s.rack.planMode = 'manual'
+        s.rack.manualIndBayMm = 1100
+        s.rack.manualConBayMm = con
+      })
+    expect(codes(manual(2400))).toContain('BAY_FIT') // 3×800 + 85 > 2,400
+    const warn = calculate(manual(2685)) // (2,685 − 85 − 2,400) ÷ 4 = 50
+    expect(warn.ok).toBe(true)
+    const w = warn.issues.find((i) => i.code === 'BAY_GAP' && i.field === 'rack.manualConBayMm')!
+    expect(w.message).toContain('50mm')
+    expect(w.fix).toContain('2,785') // 3×800 + 4×75 + 85
+    expect(w.fix).toContain('칸당 2개')
+    expect(codes(manual(2785)).filter((c) => c === 'BAY_GAP' )).toHaveLength(0)
+  })
+  it('자동 모드 좌우 여유 75 미만이면 경고', () => {
+    expect(codes(eur((s) => (s.rack.sideGapMm = 60)))).toContain('BAY_GAP')
+    expect(codes(eur((s) => (s.rack.sideGapMm = 75)))).not.toContain('BAY_GAP')
+  })
+  it('칸당 개수 범위 검사', () => {
+    expect(codes(eur((s) => (s.rack.palletsPerBay = 0)))).toContain('RANGE')
+    expect(codes(eur((s) => (s.rack.palletsPerBay = 5)))).toContain('RANGE')
+  })
+})
+
+describe('확인 필요 경고 (팝업)', () => {
+  it('교행 통로 없이 줄이 최대 연속 길이보다 길면 LONG_RUN', () => {
+    const i = calculate(defaultScenario()).issues.find((x) => x.code === 'LONG_RUN')!
+    expect(i.field).toBe('clearance.crossAisleEnabled')
+    const on = defaultScenario()
+    on.clearance.crossAisleEnabled = true
+    expect(codes(on)).not.toContain('LONG_RUN')
+  })
+  it('적재물 ~ 빔 여유 100 미만이면 LOAD_GAP', () => {
+    const s = defaultScenario()
+    s.clearance.loadToBeamMm = 80
+    expect(codes(s)).toContain('LOAD_GAP')
+    expect(codes(defaultScenario())).not.toContain('LOAD_GAP')
+  })
+  it('모든 경고에 입력칸 연결(field)이 있다', () => {
+    const s = defaultScenario()
+    s.clearance.loadToBeamMm = 80
+    s.rack.sideGapMm = 50
+    s.rack.heightMm = 9500
+    for (const i of calculate(s).issues) expect(i.field, i.code).toBeTruthy()
+  })
+})

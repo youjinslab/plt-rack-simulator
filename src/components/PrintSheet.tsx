@@ -53,7 +53,10 @@ export function PrintSheet({ r, s, issues }: { r: Result; s: Scenario; issues: I
           {issues.length > 0 && (
             <ul className="ps-warn">
               {issues.map((i) => (
-                <li key={i.code + i.message}>⚠ {i.message}</li>
+                <li key={i.code + i.message}>
+                  ⚠ {i.message}
+                  {i.fix && ` — ${i.fix}`}
+                </li>
               ))}
             </ul>
           )}

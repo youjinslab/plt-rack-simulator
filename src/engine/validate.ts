@@ -4,7 +4,16 @@ import { computeLevels } from './levels'
 import { deriveRackSpec } from './rackSpec'
 import type { Issue, Scenario } from './types'
 
-export const LIMITS = { maxPyeong: 100_000, maxTargetPallets: 1_000_000, maxColumns: 20_000 }
+export const LIMITS = { maxPyeong: 100_000, maxTargetPallets: 1_000_000, maxColumns: 20_000, maxPalletsPerBay: 4 }
+
+/** 참고값: 칸 안 파렛트 사이·파렛트와 업라이트 사이 권장 최소 간격, 적재물 위 권장 최소 여유 (mm) */
+export const RECOMMENDED = { bayGapMm: 75, loadToBeamMm: 100 }
+
+/** 칸 안 실제 간격: (칸 폭 − 업라이트 − 개수 × 파렛트 가로) ÷ (개수 + 1) */
+export const bayGapOf = (bayMm: number, uprightMm: number, n: number, palletW: number) => (bayMm - uprightMm - n * palletW) / (n + 1)
+
+/** 권장 간격을 지키는 최소 칸 폭 */
+export const bayNeedOf = (uprightMm: number, n: number, palletW: number, gap = RECOMMENDED.bayGapMm) => n * palletW + (n + 1) * gap + uprightMm
 
 type Rule = [field: string, value: number, kind: 'pos' | 'nonneg' | 'int1' | 'ratio']
 
@@ -26,6 +35,7 @@ export function validate(s: Scenario): Issue[] {
     ['rack.uprightMm', r.uprightMm, 'nonneg'],
     ['rack.sideGapMm', r.sideGapMm, 'nonneg'],
     ['rack.overhangMm', r.overhangMm, 'nonneg'],
+    ['rack.palletsPerBay', r.palletsPerBay, 'int1'],
     ['clearance.wallToRackMm', c.wallToRackMm, 'nonneg'],
     ['clearance.backToBackMm', c.backToBackMm, 'nonneg'],
     ['clearance.aisleMm', c.aisleMm, 'pos'],
@@ -85,17 +95,28 @@ export function validate(s: Scenario): Issue[] {
 
   if (forward && countColumns(s.columns, area.buildingWm * 1000, area.buildingLm * 1000) > LIMITS.maxColumns)
     issues.push({ code: 'LIMIT', level: 'error', field: 'columns.spanXMm', message: `기둥이 ${LIMITS.maxColumns.toLocaleString()}개를 넘습니다. 간격을 늘려 주세요` })
+  if (r.palletsPerBay > LIMITS.maxPalletsPerBay)
+    issues.push({ code: 'RANGE', level: 'error', field: 'rack.palletsPerBay', message: `칸당 파렛트는 ${LIMITS.maxPalletsPerBay}개 이하로 넣어 주세요` })
   if (c.crossAisleEnabled && c.maxRunMm <= c.crossAisleMm)
     issues.push({ code: 'RANGE', level: 'error', field: 'clearance.maxRunMm', message: '최대 연속 길이가 교행 통로 폭보다 커야 합니다' })
 
   const spec = deriveRackSpec(p, r, c)
   if (spec.depthMm <= 0)
     issues.push({ code: 'RANGE', level: 'error', field: 'rack.overhangMm', message: '파렛트 세로가 앞뒤 돌출의 2배보다 커야 합니다' })
+  const n = r.palletsPerBay
+  const indGap = bayGapOf(spec.indBayMm, r.uprightMm, 1, p.widthMm)
+  const conGap = bayGapOf(spec.conBayMm, r.uprightMm, n, p.widthMm)
+  const fewer = n > 1 ? ` 또는 칸당 ${n - 1}개로 줄이세요` : ''
   if (r.planMode === 'manual') {
-    if (p.widthMm > spec.indBayMm - r.uprightMm)
+    if (indGap < 0)
       issues.push({ code: 'BAY_FIT', level: 'error', field: 'rack.manualIndBayMm', message: '독립형 칸에 파렛트 1개가 들어가지 않습니다' })
-    if (2 * p.widthMm > spec.conBayMm - r.uprightMm)
-      issues.push({ code: 'BAY_FIT', level: 'error', field: 'rack.manualConBayMm', message: '연결형 칸에 파렛트 2개가 들어가지 않습니다' })
+    if (conGap < 0)
+      issues.push({
+        code: 'BAY_FIT',
+        level: 'error',
+        field: 'rack.manualConBayMm',
+        message: `연결형 칸에 파렛트 ${n}개가 들어가지 않습니다 — 칸 폭을 ${mm(bayNeedOf(r.uprightMm, n, p.widthMm))}mm 이상으로 ${n > 1 ? `늘리거나 칸당 ${n - 1}개로 줄이세요` : '늘리세요'}`,
+      })
   }
   if (issues.some((i) => i.level === 'error')) return issues
 
@@ -104,6 +125,52 @@ export function validate(s: Scenario): Issue[] {
   if (g.levelsMode === 'manual' && g.levelsManual > limit)
     issues.push({ code: 'LEVELS_EXCEED', level: 'error', field: 'goal.levelsManual', message: `높이·랙 조건상 최대 ${limit}단입니다` })
   if (r.heightMm > lv.effectiveHeightMm)
-    issues.push({ code: 'RACK_TOO_TALL', level: 'warning', field: 'rack.heightMm', message: '랙 높이가 (창고 높이 − 천장 여유)보다 높습니다' })
+    issues.push({
+      code: 'RACK_TOO_TALL',
+      level: 'warning',
+      field: 'rack.heightMm',
+      message: '랙 높이가 (창고 높이 − 천장 여유)보다 높습니다',
+      fix: `랙 높이를 ${mm(lv.effectiveHeightMm)}mm 이하로 낮추거나 창고 높이·천장 여유를 확인하세요`,
+    })
+
+  // 칸 안 간격 — 계산은 되지만 지게차로 넣고 빼기 빠듯한 경우
+  const G = RECOMMENDED.bayGapMm
+  if (r.planMode === 'auto') {
+    if (r.sideGapMm < G)
+      issues.push({
+        code: 'BAY_GAP',
+        level: 'warning',
+        field: 'rack.sideGapMm',
+        message: `칸 안 간격 ${mm(r.sideGapMm)}mm — 권장 ${G}mm 이상`,
+        fix: `좌우 여유를 ${G}mm 이상으로 넣으세요 (연결형 칸 폭 ${mm(bayNeedOf(r.uprightMm, n, p.widthMm))}mm)${fewer.replace(' 또는', '. 또는')}`,
+      })
+  } else {
+    if (conGap >= 0 && conGap < G)
+      issues.push({
+        code: 'BAY_GAP',
+        level: 'warning',
+        field: 'rack.manualConBayMm',
+        message: `연결형 칸(${n}개) 안 간격 ${mm(conGap)}mm — 권장 ${G}mm 이상`,
+        fix: `칸 폭을 ${mm(bayNeedOf(r.uprightMm, n, p.widthMm))}mm 이상으로 ${n > 1 ? `늘리거나 칸당 ${n - 1}개로 줄이세요` : '늘리세요'}`,
+      })
+    if (indGap >= 0 && indGap < G)
+      issues.push({
+        code: 'BAY_GAP',
+        level: 'warning',
+        field: 'rack.manualIndBayMm',
+        message: `독립형 칸 안 간격 ${mm(indGap)}mm — 권장 ${G}mm 이상`,
+        fix: `독립형 칸 폭을 ${mm(bayNeedOf(r.uprightMm, 1, p.widthMm))}mm 이상으로 늘리세요`,
+      })
+  }
+  if (c.loadToBeamMm < RECOMMENDED.loadToBeamMm)
+    issues.push({
+      code: 'LOAD_GAP',
+      level: 'warning',
+      field: 'clearance.loadToBeamMm',
+      message: `적재물 ~ 빔 여유 ${mm(c.loadToBeamMm)}mm — 권장 ${RECOMMENDED.loadToBeamMm}mm 이상`,
+      fix: '지게차가 파렛트를 들어 올려 넣고 빼는 여유입니다. 늘리면 단수가 줄 수 있습니다',
+    })
   return issues
 }
+
+const mm = (v: number) => Math.round(v).toLocaleString()

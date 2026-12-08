@@ -63,7 +63,7 @@ export function BasisTable({ r }: { r: Result }) {
         </table>
       </div>
       <p className="muted">
-        개수 = 반복 n × 2 + 끝 랙 개수. 고정 길이나 반복 피치가 구역보다 길면 0.{' '}
+        개수 = 반복 n × 2(줄) 또는 반복 n × 연결형 칸당 {r.rackSpec.perConBay}개(자리) + 끝 랙 개수. 고정 길이나 반복 피치가 구역보다 길면 0.{' '}
         {r.selectionByColumns
           ? '기둥이 있어 가로 4 × 세로 2 조합을 기둥 반영 후 수량으로 비교해 가장 많은 조합(✔)을 골랐습니다.'
           : '각 방향에서 가장 큰 경우(✔)를 씁니다.'}

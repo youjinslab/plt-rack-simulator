@@ -65,10 +65,12 @@ interface NumFieldProps {
   scale?: number
   step?: number
   disabled?: boolean
+  /** 경고 팝업의 「설정 열기」가 찾아오는 표시 (예: rack.sideGapMm) */
+  field?: string
 }
 
 /** 숫자 입력칸. 입력 중인 글자는 그대로 두고, 숫자로 읽히면 바로 반영한다. 읽히지 않으면 NaN 을 넘겨 검증 오류로 표시. */
-export function NumField({ label, value, onChange, unit, tip, error, scale = 1, step, disabled }: NumFieldProps) {
+export function NumField({ label, value, onChange, unit, tip, error, scale = 1, step, disabled, field }: NumFieldProps) {
   const shown = Number.isFinite(value) ? round(value * scale) : NaN
   const [text, setText] = useState(Number.isFinite(shown) ? String(shown) : '')
   useEffect(() => {
@@ -77,7 +79,7 @@ export function NumField({ label, value, onChange, unit, tip, error, scale = 1, 
     // 저장값이 밖에서 바뀌었을 때만 입력 글자를 다시 맞춘다 (text 는 의도적으로 의존성에서 뺌)
   }, [shown])
   return (
-    <label className={'field' + (error ? ' has-error' : '')}>
+    <label className={'field' + (error ? ' has-error' : '')} data-field={field}>
       <span className="field-label">
         <span className="field-text">{label}</span>
         {tip && <Tip text={tip} label={label} />}
@@ -115,11 +117,12 @@ interface ChoiceProps<T extends string> {
   options: { value: T; label: string }[]
   onChange: (v: T) => void
   tip?: string
+  field?: string
 }
 
-export function Choice<T extends string>({ label, value, options, onChange, tip }: ChoiceProps<T>) {
+export function Choice<T extends string>({ label, value, options, onChange, tip, field }: ChoiceProps<T>) {
   return (
-    <div className="field">
+    <div className="field" data-field={field}>
       <span className="field-label">
         <span className="field-text">{label}</span>
         {tip && <Tip text={tip} label={label} />}

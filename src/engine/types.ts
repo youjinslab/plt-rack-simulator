@@ -58,6 +58,8 @@ export interface RackSpecInput {
   uprightMm: number
   sideGapMm: number
   overhangMm: number
+  /** 연결형 칸 하나에 단마다 넣는 파렛트 수 (기본 2, 유로 PLT 3) */
+  palletsPerBay: number
   manualIndBayMm: number
   manualConBayMm: number
   manualDepthMm: number
@@ -107,12 +109,17 @@ export type IssueCode =
   | 'RACK_TOO_TALL'
   | 'NO_FIT'
   | 'AISLE_COLUMN'
+  | 'BAY_GAP'
+  | 'LONG_RUN'
+  | 'LOAD_GAP'
 
 export interface Issue {
   code: IssueCode
   level: 'error' | 'warning'
   field?: string
   message: string
+  /** 고치는 방법 안내 (경고 팝업에 표시) */
+  fix?: string
 }
 
 export interface RackSpec {
@@ -121,6 +128,8 @@ export interface RackSpec {
   depthMm: number
   b2bDepthMm: number
   uprightMm: number
+  /** 연결형 칸당 파렛트 수 */
+  perConBay: number
 }
 
 export type RowCaseId = 'II' | 'CI' | 'IC' | 'CC' | 'AL'

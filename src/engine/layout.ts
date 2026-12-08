@@ -124,7 +124,6 @@ export interface ComboEval {
   minAisleClearMm: number
 }
 
-const slotsOf = (k: 'I' | 'C') => (k === 'C' ? 2 : 1)
 
 export function evaluateCombo(
   f: Frame,
@@ -138,6 +137,7 @@ export function evaluateCombo(
   /** 가로 배열을 직접 줄 때 (기둥 맞춤 배치) */
   rowSeqOverride?: Segment[],
 ): ComboEval {
+  const slotsOf = (k: 'I' | 'C') => (k === 'C' ? spec.perConBay : 1)
   // 가로: 줄·통로 (통로 번호로 이웃 관계를 기록 — 좌표 비교 대신 순서 번호 사용)
   const rowsX: RowX[] = []
   const aislesX: { x0: number; x1: number }[] = []
@@ -364,7 +364,7 @@ export function alignedRows(f: Frame, spec: RackSpec, aisleMin: number, wallMm: 
  */
 export function chooseLayout(f: Frame, spec: RackSpec, aisleMm: number, wallMm: number, detail = false): LayoutChoice {
   const rc0 = rowCases(f.zoneW, spec.depthMm, spec.b2bDepthMm, aisleMm, wallMm)
-  const sc0 = slotCases(f.runLen, spec.indBayMm, spec.conBayMm, wallMm)
+  const sc0 = slotCases(f.runLen, spec.indBayMm, spec.conBayMm, wallMm, spec.perConBay)
   const sel = (rc: LayoutCase<RowCaseId>[], best: ComboEval) => ({
     sc: sc0.map((c) => ({ ...c, selected: c.caseId === best.slotCase.caseId })),
     rc: rc.map((c) => ({ ...c, selected: c.caseId === best.rowCase.caseId })),

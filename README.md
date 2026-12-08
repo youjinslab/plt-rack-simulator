@@ -13,6 +13,18 @@ npm test         # 계산 엔진 테스트
 npm run build
 ```
 
+## 개선 요청 메일 (배포 설정)
+
+화면 하단 「✉ 개선 요청」은 `api/contact.js`(Vercel 서버 함수)가 [Resend](https://resend.com)로 메일을 보냅니다. 받는 주소와 열쇠는 코드에 없고 Vercel 환경 변수로만 정합니다.
+
+| 변수 | 내용 |
+|---|---|
+| `RESEND_API_KEY` | Resend API 키 (필수) |
+| `CONTACT_TO` | 받을 메일 (필수). 도메인 인증 없이 쓰면 Resend 가입 메일과 같아야 함 |
+| `CONTACT_FROM` | 보내는 사람 (선택, 기본 `PLT Rack Simulator <onboarding@resend.dev>`) |
+
+로컬(`npm run dev`)에서 시험하려면 같은 값을 `.env.local` 에 넣습니다 (git 제외).
+
 ## 계산 방식 요약
 
 1. 면적(평/㎡)과 가로:세로 비율로 창고 크기를 구하고, 보관 : 평치 비율(기본 7 : 3)만큼 같은 비율로 줄인 사각형을 랙 구역으로 둡니다.

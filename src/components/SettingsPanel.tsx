@@ -1,6 +1,7 @@
 import { convertAreaValue } from '../engine/area'
 import { AISLE_PRESETS, PALLET_PRESETS } from '../engine/defaults'
 import { deriveRackSpec } from '../engine/rackSpec'
+import { bayGapOf } from '../engine/validate'
 import { loadHeightOf, type AislePreset, type AreaUnit, type Orientation, type PalletPreset, type Result, type Scenario } from '../engine/types'
 import { useScenario } from '../store/scenario'
 import { Choice, NumField, Section } from './fields'
@@ -72,6 +73,7 @@ export function SettingsPanel({ errors, lastResult, onCollapse }: Props) {
             <div className="row2">
               <NumField
                 label="면적"
+                field="warehouse.areaValue"
                 value={wh.areaValue}
                 unit={wh.areaUnit === 'pyeong' ? '평' : '㎡'}
                 error={err('warehouse.areaValue')}
@@ -107,7 +109,7 @@ export function SettingsPanel({ errors, lastResult, onCollapse }: Props) {
           </div>
         )}
         <div className="row2">
-          <NumField label="창고 높이" value={wh.heightMm} unit="mm" error={err('warehouse.heightMm')} onChange={(v) => set((d) => void (d.warehouse.heightMm = v))} tip="바닥에서 천장(또는 보 아래)까지 높이" />
+          <NumField label="창고 높이" field="warehouse.heightMm" value={wh.heightMm} unit="mm" error={err('warehouse.heightMm')} onChange={(v) => set((d) => void (d.warehouse.heightMm = v))} tip="바닥에서 천장(또는 보 아래)까지 높이" />
           <NumField label="천장 여유" value={wh.ceilingClearMm} unit="mm" error={err('warehouse.ceilingClearMm')} onChange={(v) => set((d) => void (d.warehouse.ceilingClearMm = v))} tip="맨 위 적재물 윗면과 천장 사이에 비워 둘 높이 (스프링클러 등)" />
         </div>
         <div className="row2">
@@ -132,7 +134,10 @@ export function SettingsPanel({ errors, lastResult, onCollapse }: Props) {
           onChange={(v) =>
             set((d) => {
               d.pallet.preset = v
-              if (v !== 'custom') Object.assign(d.pallet, { widthMm: PALLET_PRESETS[v].widthMm, depthMm: PALLET_PRESETS[v].depthMm, palletHeightMm: PALLET_PRESETS[v].palletHeightMm })
+              if (v !== 'custom') {
+                Object.assign(d.pallet, { widthMm: PALLET_PRESETS[v].widthMm, depthMm: PALLET_PRESETS[v].depthMm, palletHeightMm: PALLET_PRESETS[v].palletHeightMm })
+                d.rack.palletsPerBay = PALLET_PRESETS[v].perBay
+              }
             })
           }
           tip="T11 1,100×1,100 · T12 1,200×1,000 (KS 일관수송용 표준, 국내 사용량 절반가량) · 유로 800×1,200 (800 면이 랙 앞면)"
@@ -155,7 +160,7 @@ export function SettingsPanel({ errors, lastResult, onCollapse }: Props) {
 
       <Section title="🗄 랙 규격" defaultOpen={false} summary={`${r.maxLevels}단 · ${r.planMode === 'auto' ? '자동 칸' : '직접 칸'}`}>
         <div className="row3">
-          <NumField label="랙 높이" value={r.heightMm} unit="mm" error={err('rack.heightMm')} onChange={(v) => set((d) => void (d.rack.heightMm = v))} tip="업라이트(기둥 프레임) 높이" />
+          <NumField label="랙 높이" field="rack.heightMm" value={r.heightMm} unit="mm" error={err('rack.heightMm')} onChange={(v) => set((d) => void (d.rack.heightMm = v))} tip="업라이트(기둥 프레임) 높이" />
           <NumField label="로드빔 높이" value={r.beamHeightMm} unit="mm" error={err('rack.beamHeightMm')} onChange={(v) => set((d) => void (d.rack.beamHeightMm = v))} tip="파렛트를 받치는 가로 보의 높이" />
           <NumField label="최대 단수" value={r.maxLevels} unit="단" error={err('rack.maxLevels')} onChange={(v) => set((d) => void (d.rack.maxLevels = v))} tip="1단은 바닥. 로드빔 개수 = 단수 − 1" />
         </div>
@@ -169,21 +174,32 @@ export function SettingsPanel({ errors, lastResult, onCollapse }: Props) {
           onChange={(v) => set((d) => void (d.rack.planMode = v))}
           tip="자동: 파렛트 크기 + 여유로 칸 폭·랙 깊이를 계산"
         />
+        <Choice
+          label="연결형 칸당 파렛트"
+          field="rack.palletsPerBay"
+          value={String(r.palletsPerBay)}
+          options={[
+            { value: '2', label: '2개' },
+            { value: '3', label: '3개' },
+          ]}
+          onChange={(v) => set((d) => void (d.rack.palletsPerBay = Number(v)))}
+          tip="연결형 칸 하나에 단마다 나란히 넣는 파렛트 수. 보통 T11·T12 는 2개, 유로 PLT(800) 는 3개. 파렛트 규격 버튼을 누르면 함께 바뀝니다"
+        />
         {r.planMode === 'auto' ? (
           <div className="row3">
             <NumField label="업라이트 폭" value={r.uprightMm} unit="mm" error={err('rack.uprightMm')} onChange={(v) => set((d) => void (d.rack.uprightMm = v))} />
-            <NumField label="좌우 여유" value={r.sideGapMm} unit="mm" error={err('rack.sideGapMm')} onChange={(v) => set((d) => void (d.rack.sideGapMm = v))} tip="파렛트와 업라이트, 파렛트와 파렛트 사이 간격" />
+            <NumField label="좌우 여유" field="rack.sideGapMm" value={r.sideGapMm} unit="mm" error={err('rack.sideGapMm')} onChange={(v) => set((d) => void (d.rack.sideGapMm = v))} tip="파렛트와 업라이트, 파렛트와 파렛트 사이 간격. 권장 75mm 이상" />
             <NumField label="앞뒤 돌출" value={r.overhangMm} unit="mm" error={err('rack.overhangMm')} onChange={(v) => set((d) => void (d.rack.overhangMm = v))} tip="파렛트가 랙 앞·뒤로 나오는 길이(한쪽)" />
           </div>
         ) : (
           <div className="row3">
-            <NumField label="독립형 칸폭" value={r.manualIndBayMm} unit="mm" error={err('rack.manualIndBayMm')} onChange={(v) => set((d) => void (d.rack.manualIndBayMm = v))} tip="파렛트 1개 칸" />
-            <NumField label="연결형 칸폭" value={r.manualConBayMm} unit="mm" error={err('rack.manualConBayMm')} onChange={(v) => set((d) => void (d.rack.manualConBayMm = v))} tip="파렛트 2개 칸" />
+            <NumField label="독립형 칸폭" field="rack.manualIndBayMm" value={r.manualIndBayMm} unit="mm" error={err('rack.manualIndBayMm')} onChange={(v) => set((d) => void (d.rack.manualIndBayMm = v))} tip="파렛트 1개 칸" />
+            <NumField label="연결형 칸폭" field="rack.manualConBayMm" value={r.manualConBayMm} unit="mm" error={err('rack.manualConBayMm')} onChange={(v) => set((d) => void (d.rack.manualConBayMm = v))} tip={`파렛트 ${r.palletsPerBay}개 칸. 칸 안 간격 권장 75mm 이상`} />
             <NumField label="랙 깊이" value={r.manualDepthMm} unit="mm" error={err('rack.manualDepthMm')} onChange={(v) => set((d) => void (d.rack.manualDepthMm = v))} />
           </div>
         )}
         <p className="derived">
-          독립형 칸 {fmt(spec.indBayMm)} · 연결형 칸 {fmt(spec.conBayMm)} · 랙 깊이 {fmt(spec.depthMm)} · 등맞대기 {fmt(spec.b2bDepthMm)} mm
+          독립형 칸 {fmt(spec.indBayMm)} · 연결형 칸({r.palletsPerBay}개) {fmt(spec.conBayMm)} · 칸 안 간격 {fmt(bayGapOf(spec.conBayMm, r.uprightMm, r.palletsPerBay, p.widthMm))} · 랙 깊이 {fmt(spec.depthMm)} · 등맞대기 {fmt(spec.b2bDepthMm)} mm
         </p>
       </Section>
 
@@ -221,7 +237,7 @@ export function SettingsPanel({ errors, lastResult, onCollapse }: Props) {
         </div>
         <div className="row2">
           <NumField label="등맞대기 간격" value={c.backToBackMm} unit="mm" error={err('clearance.backToBackMm')} onChange={(v) => set((d) => void (d.clearance.backToBackMm = v))} tip="뒤끼리 맞댄 두 랙 사이 간격" />
-          <NumField label="적재물 ~ 빔 여유" value={c.loadToBeamMm} unit="mm" error={err('clearance.loadToBeamMm')} onChange={(v) => set((d) => void (d.clearance.loadToBeamMm = v))} tip="적재물 윗면과 바로 위 로드빔 사이 간격" />
+          <NumField label="적재물 ~ 빔 여유" field="clearance.loadToBeamMm" value={c.loadToBeamMm} unit="mm" error={err('clearance.loadToBeamMm')} onChange={(v) => set((d) => void (d.clearance.loadToBeamMm = v))} tip="적재물 윗면과 바로 위 로드빔 사이 간격" />
         </div>
         <Choice
           label="벽쪽 끝 통로"
@@ -238,6 +254,7 @@ export function SettingsPanel({ errors, lastResult, onCollapse }: Props) {
         )}
         <Choice
           label="교행 통로"
+          field="clearance.crossAisleEnabled"
           value={c.crossAisleEnabled ? 'on' : 'off'}
           options={[
             { value: 'off', label: '없음' },
@@ -306,8 +323,8 @@ export function SettingsPanel({ errors, lastResult, onCollapse }: Props) {
               tip="기둥 맞춤: 기둥 줄이 등맞대기 랙 한가운데 오도록 통로폭을 자동으로 맞춰, 통로 한가운데 기둥이 오지 않게 합니다"
             />
             <div className="row2">
-              <NumField label="간격 (가로 W)" value={k.spanXMm} unit="mm" error={err('columns.spanXMm')} onChange={(v) => set((d) => void (d.columns.spanXMm = v))} tip="창고 가로 방향 기둥 중심 간격" />
-              <NumField label="간격 (세로 L)" value={k.spanZMm} unit="mm" error={err('columns.spanZMm')} onChange={(v) => set((d) => void (d.columns.spanZMm = v))} tip="창고 세로 방향 기둥 중심 간격" />
+              <NumField label="간격 (가로 W)" field="columns.spanXMm" value={k.spanXMm} unit="mm" error={err('columns.spanXMm')} onChange={(v) => set((d) => void (d.columns.spanXMm = v))} tip="창고 가로 방향 기둥 중심 간격" />
+              <NumField label="간격 (세로 L)" field="columns.spanZMm" value={k.spanZMm} unit="mm" error={err('columns.spanZMm')} onChange={(v) => set((d) => void (d.columns.spanZMm = v))} tip="창고 세로 방향 기둥 중심 간격" />
             </div>
             <div className="row2">
               <NumField label="두께 (가로 W)" value={k.sizeXMm} unit="mm" error={err('columns.sizeXMm')} onChange={(v) => set((d) => void (d.columns.sizeXMm = v))} />

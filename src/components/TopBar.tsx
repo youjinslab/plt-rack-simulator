@@ -15,6 +15,7 @@ interface Props {
   tab: '3d' | '2d'
   compareOpen: boolean
   onToggleCompare: () => void
+  onOpenWarnings: () => void
 }
 
 /** 버튼을 누르면 아래로 펼쳐지는 작은 메뉴. 바깥을 누르면 닫힌다 */
@@ -37,7 +38,7 @@ function Menu({ label, primary, children, disabled }: { label: ReactNode; primar
   )
 }
 
-export function TopBar({ shown, issues, canExport, tab, compareOpen, onToggleCompare }: Props) {
+export function TopBar({ shown, issues, canExport, tab, compareOpen, onToggleCompare, onOpenWarnings }: Props) {
   const scenario = useScenario((s) => s.scenario)
   const update = useScenario((s) => s.update)
   const load = useScenario((s) => s.load)
@@ -93,6 +94,11 @@ export function TopBar({ shown, issues, canExport, tab, compareOpen, onToggleCom
           수량 → 필요 면적
         </button>
       </div>
+      {issues.length > 0 && (
+        <button type="button" className="btn warn-chip" onClick={onOpenWarnings} title="확인이 필요한 항목 보기">
+          ⚠ {issues.length}
+        </button>
+      )}
       <div className="grow" />
 
       <Menu label="💾 저장">
