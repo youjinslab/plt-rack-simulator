@@ -1,0 +1,8 @@
+node_modules
+dist
+*.local
+# 저장소 밖에 두는 자료 — 혹시 복사돼 들어와도 올리지 않는다
+참고자료/
+_review/
+_plan/
+PRD/
